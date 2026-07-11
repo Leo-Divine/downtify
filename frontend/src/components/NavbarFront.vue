@@ -49,26 +49,6 @@
           </span>
         </button>
 
-        <button
-          class="icon-btn"
-          @click="
-            themeMgr.setTheme(
-              themeMgr.currentTheme.value === 'dark' ? 'light' : 'dark'
-            )
-          "
-          :title="
-            themeMgr.currentTheme.value === 'dark'
-              ? t('nav.switchToLight')
-              : t('nav.switchToDark')
-          "
-        >
-          <Icon
-            v-if="themeMgr.currentTheme.value === 'dark'"
-            icon="clarity:sun-line"
-            class="h-5 w-5"
-          />
-          <Icon v-else icon="clarity:moon-line" class="h-5 w-5" />
-        </button>
         <label
           for="settings-modal"
           class="icon-btn cursor-pointer"
@@ -76,6 +56,14 @@
         >
           <Icon icon="clarity:cog-line" class="h-5 w-5" />
         </label>
+
+        <button
+          class="icon-btn"
+          @click="auth.logout()"
+          :title="Logout"
+        >
+          <Icon icon="clarity:logout-line" class="h-5 w-5" />
+        </button>
       </div>
     </div>
   </header>
@@ -84,14 +72,11 @@
 <script setup>
 import { Icon } from '@iconify/vue'
 import router from '../router'
-import { useBinaryThemeManager } from '../model/theme'
 import { useProgressTracker } from '../model/download'
 import { useI18n } from '../i18n'
+import { useAuth } from '/src/model/auth'
 
-const themeMgr = useBinaryThemeManager({
-  newLightAlias: 'downtify-light',
-  newDarkAlias: 'downtify-dark',
-})
 const pt = useProgressTracker()
 const { t } = useI18n()
+const auth = useAuth()
 </script>

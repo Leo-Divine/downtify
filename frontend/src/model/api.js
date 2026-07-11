@@ -123,8 +123,12 @@ function authenticateLogin(username, password) {
   return API.post('/api/auth/login', { username, password })
 }
 
-function validateLogin(apiKey) {
-  return API.post(`/api/auth/validate/${apiKey}`)
+function validateLogin(accessToken) {
+  return API.post(`/api/auth/validate/${accessToken}`)
+}
+
+function logout(accessToken) {
+  return API.post(`/api/auth/logout/${accessToken}`)
 }
 
 function ws_onmessage(fn) {
@@ -155,4 +159,5 @@ export default {
   getVersion,
   authenticateLogin,
   validateLogin,
+  logout,
 }

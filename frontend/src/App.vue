@@ -14,14 +14,7 @@
 import { onBeforeMount } from 'vue'
 import Footer from './components/Footer.vue'
 import Settings from './components/Settings.vue'
-import { useBinaryThemeManager } from './model/theme'
 import router from './router'
-
-const themeMgr = useBinaryThemeManager()
-onBeforeMount(() => {
-  themeMgr.setLightAlias('downtify-light')
-  themeMgr.setDarkAlias('downtify-dark')
-})
 </script>
 
 <style>

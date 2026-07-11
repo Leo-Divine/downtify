@@ -23,6 +23,7 @@ import contextlib
 
 import re
 import requests
+import uuid
 from pathlib import Path
 from typing import Any, Optional
 
@@ -773,7 +774,7 @@ async def authenticate_login(request: Request) -> dict[str, Any]:
     }
     jelly_headers = {
         "Content-Type": "application/json",
-        "X-Emby-Authorization": 'MediaBrowser Client="Downtify", Device="Script", DeviceId="downtify", Version="1.0.0"'
+        "X-Emby-Authorization": f'MediaBrowser Client="Downtify", Device="Script", DeviceId="{str(uuid.uuid4())}", Version="1.0.0"'
     }
     response = requests.post(f"{url}/Users/AuthenticateByName", json=jelly_payload, headers=jelly_headers)
 
@@ -812,3 +813,23 @@ def validate_access_token(access_token: str) -> bool:
         return response.status_code == 200
     except requests.RequestException:
         return False
+    
+@router.post('/api/auth/logout/{access_token}')
+async def get_access_token_status(access_token: str) -> dict[str, Any]:
+    url = "http://home.casper.dpdns.org"
+    jelly_headers = {
+        "Authorization": f"MediaBrowser Token={access_token}",
+        "Content-Type": "application/json"
+    }
+
+    response = requests.post(f"{url}/Sessions/Logout", headers=jelly_headers)
+    if response.status_code == 204:
+        return { 'logout': True }
+    else:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=f"Failed to log out. Server returned: {response.text}",
+            headers={},
+        )
+
+    
