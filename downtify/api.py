@@ -44,7 +44,6 @@ from .monitor import PlaylistMonitorDB, check_playlist
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     'audio_providers': ['youtube-music'],
-    'lyrics_providers': ['syncedlyrics', 'lrclib'],
     'download_lyrics': True,
     'format': 'mp3',
     'bitrate': '320',

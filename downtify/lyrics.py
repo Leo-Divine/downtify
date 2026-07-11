@@ -18,8 +18,7 @@ from loguru import logger
 LRCLIB_BASE = 'https://lrclib.net/api'
 _USER_AGENT = 'Downtify (https://github.com/henriquesebastiao/downtify)'
 
-SUPPORTED_PROVIDERS = {'syncedlyrics', 'lrclib'}
-
+PROVIDERS = {'syncedlyrics', 'lrclib'}
 
 @dataclass
 class Lyrics:
@@ -35,12 +34,9 @@ def _strip_lrc_timestamps(synced: str) -> str:
         line.strip() for line in cleaned.splitlines() if line.strip()
     )
 
-def fetch(song: dict[str, Any], providers: list[str]) -> Optional[Lyrics]:
+def fetch(song: dict[str, Any]) -> Optional[Lyrics]:
     """Try each provider in order; return the first successful match."""
-
-    for name in providers:
-        if name not in SUPPORTED_PROVIDERS:
-            continue
+    for name in _PROVIDER_FNS.keys():
         try:
             result = _PROVIDER_FNS[name](song)
         except Exception:
@@ -112,6 +108,6 @@ def _fetch_lrclib(song: dict[str, Any]) -> Optional[Lyrics]:
 
 
 _PROVIDER_FNS = {
-    'lrclib': _fetch_lrclib,
     'syncedlyrics': _fetch_syncedlyrics,
+    'lrclib': _fetch_lrclib,
 }

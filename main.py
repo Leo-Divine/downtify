@@ -214,7 +214,6 @@ def build_app() -> FastAPI:
         output_template=api.state.settings['output'].replace(
             '.{output-ext}', ''
         ),
-        lyrics_providers=['syncedlyrics', 'lrclib'],
         organize_by_artist=bool(
             api.state.settings.get('organize_by_artist', False)
         ),

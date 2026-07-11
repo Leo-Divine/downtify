@@ -124,7 +124,6 @@ class Downloader:
         audio_format: str = 'mp3',
         audio_bitrate: str = '320',
         output_template: str = '{artists} - {title}',
-        lyrics_providers: Optional[list[str]] = None,
         organize_by_artist: bool = False,
     ):
         self.download_dir = Path(download_dir)
@@ -134,7 +133,6 @@ class Downloader:
         self.audio_format = audio_format
         self.audio_bitrate = audio_bitrate
         self.output_template = output_template
-        self.lyrics_providers = list(lyrics_providers or [])
         self.organize_by_artist = organize_by_artist
 
     @staticmethod
@@ -361,19 +359,18 @@ class Downloader:
         except Exception:
             logger.exception('Failed to embed metadata into {}', final_path)
 
-        if self.lyrics_providers:
+        try:
+            fetched = lyrics_mod.fetch(song)
+        except Exception:
+            logger.exception('Lyrics fetch crashed for {}', final_path)
+            fetched = None
+        if fetched is not None:
             try:
-                fetched = lyrics_mod.fetch(song, self.lyrics_providers)
+                embed_lyrics(final_path, fetched)
             except Exception:
-                logger.exception('Lyrics fetch crashed for {}', final_path)
-                fetched = None
-            if fetched is not None:
-                try:
-                    embed_lyrics(final_path, fetched)
-                except Exception:
-                    logger.exception(
-                        'Failed to embed lyrics into {}', final_path
-                    )
+                logger.exception(
+                    'Failed to embed lyrics into {}', final_path
+                )
 
         # ── Move the file to the proper folder
         if progress_cb:
