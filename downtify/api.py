@@ -151,6 +151,7 @@ def url_endpoint(url: str = Query(...)):
 
 
 def _resolve_url(url: str):
+    # Austin - Here is where you can paste a URL. 
     parsed = spotify.parse_spotify_url(url)
     if parsed is None:
         raise HTTPException(status_code=400, detail='Invalid Spotify URL')

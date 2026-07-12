@@ -238,9 +238,7 @@ class Downloader:
         song = enrich_from_match(song, match)
 
         basename = self._format_basename(song)
-        effective_subdir = (
-            self._artist_subdir(song) if self.organize_by_artist else subdir
-        )
+        effective_subdir = subdir
         target_dir, rel_prefix = self._resolve_target_dir(effective_subdir)
         target_dir.mkdir(parents=True, exist_ok=True)
         out_template = str(target_dir / f'{basename}.%(ext)s')
@@ -442,6 +440,7 @@ def embed_metadata(path: Path, song: dict[str, Any]) -> None:
     title = song.get('name', '')
     artists = song.get('artists') or []
     album = song.get('album_name', '') or ''
+    album_artist = song.get('album_artist') or ''
     recording_date = _recording_date_for_tags(song)
     genre = (song.get('genre') or '').strip()
     cover_bytes = _download_cover(song.get('cover_url', ''))
@@ -483,6 +482,7 @@ def embed_metadata(path: Path, song: dict[str, Any]) -> None:
             title,
             artists,
             album,
+            album_artist,
             recording_date,
             genre,
             cover_bytes,
@@ -495,6 +495,7 @@ def embed_metadata(path: Path, song: dict[str, Any]) -> None:
             title,
             artists,
             album,
+            album_artist,
             recording_date,
             genre,
             cover_bytes,
@@ -507,6 +508,7 @@ def embed_metadata(path: Path, song: dict[str, Any]) -> None:
             title,
             artists,
             album,
+            album_artist,
             recording_date,
             genre,
             cover_bytes,
@@ -519,6 +521,7 @@ def embed_metadata(path: Path, song: dict[str, Any]) -> None:
             title,
             artists,
             album,
+            album_artist,
             recording_date,
             genre,
             track_number,
@@ -530,6 +533,7 @@ def embed_metadata(path: Path, song: dict[str, Any]) -> None:
             title,
             artists,
             album,
+            album_artist,
             recording_date,
             genre,
             track_number,
@@ -541,11 +545,10 @@ def move_to_music_folder(
     song: dict[str, Any],
     music_dir: str
 ) -> str:
-    track_artist_list = song.get('artists') or ['Unknown Artist']
-    track_artists = str(track_artist_list[0]).strip() if track_artist_list else "Unknown Artist"
+    album_artist = song.get('album_artist') or ['Unknown Artist']
     track_album = song.get('album_name', '') or 'Unknown Album'
 
-    target_dir = music_dir / track_artists / track_album.replace(".", "").replace("/", "").replace("\\", "")
+    target_dir = music_dir / album_artist / track_album.replace(".", "").replace("/", "").replace("\\", "")
     # logger.info(f"Saving file into dir: {target_dir}")
     target_dir.mkdir(parents=True, exist_ok=True)
 
@@ -594,6 +597,7 @@ def _tag_mp3(
     title: str,
     artists: list[str],
     album: str,
+    album_artist: str,
     year: str,
     genre: str,
     cover_bytes: Optional[bytes],
@@ -607,7 +611,7 @@ def _tag_mp3(
     audio.tags.add(TIT2(encoding=3, text=title))
     if artists:
         audio.tags.add(TPE1(encoding=3, text='/'.join(artists)))
-        audio.tags.add(TPE2(encoding=3, text=artists[0]))
+        audio.tags.add(TPE2(encoding=3, text=album_artist))
     if album:
         audio.tags.add(TALB(encoding=3, text=album))
     if track_number is not None:
@@ -639,6 +643,7 @@ def _tag_mp4(
     title: str,
     artists: list[str],
     album: str,
+    album_artist: str,
     year: str,
     genre: str,
     cover_bytes: Optional[bytes],
@@ -649,7 +654,7 @@ def _tag_mp4(
     audio['\xa9nam'] = title
     if artists:
         audio['\xa9ART'] = artists
-        audio['aART'] = [artists[0]]
+        audio['aART'] = album_artist
     if album:
         audio['\xa9alb'] = album
     if track_number is not None:
@@ -671,6 +676,7 @@ def _tag_flac(
     title: str,
     artists: list[str],
     album: str,
+    album_artist: str,
     year: str,
     genre: str,
     cover_bytes: Optional[bytes],
@@ -681,7 +687,7 @@ def _tag_flac(
     audio['title'] = title
     if artists:
         audio['artist'] = artists
-        audio['albumartist'] = artists[0]
+        audio['albumartist'] = album_artist
     if album:
         audio['album'] = album
     if track_number is not None:
@@ -707,6 +713,7 @@ def _tag_ogg_vorbis(
     title: str,
     artists: list[str],
     album: str,
+    album_artist: str,
     year: str,
     genre: str,
     track_number: Optional[int],
@@ -718,6 +725,7 @@ def _tag_ogg_vorbis(
         title,
         artists,
         album,
+        album_artist,
         year,
         genre,
         track_number,
@@ -731,6 +739,7 @@ def _tag_opus(
     title: str,
     artists: list[str],
     album: str,
+    album_artist: str,
     year: str,
     genre: str,
     track_number: Optional[int],
@@ -742,6 +751,7 @@ def _tag_opus(
         title,
         artists,
         album,
+        album_artist,
         year,
         genre,
         track_number,
@@ -755,6 +765,7 @@ def _apply_vorbis_comments(
     title,
     artists,
     album,
+    album_artist,
     year,
     genre,
     track_number: Optional[int],
@@ -763,7 +774,7 @@ def _apply_vorbis_comments(
     audio['title'] = title
     if artists:
         audio['artist'] = artists
-        audio['albumartist'] = artists[0]
+        audio['albumartist'] = album_artist
     if album:
         audio['album'] = album
     if track_number is not None:
