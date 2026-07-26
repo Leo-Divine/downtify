@@ -244,6 +244,7 @@ async def _run_download(
     song_id: str,
     jf_access_token: str,
     subdir: Optional[str] = None,
+    album_id: Optional[str] = None,
 ) -> Optional[str]:
     """Run a single download to completion, updating jobs state and broadcasting WS events."""
 
@@ -286,7 +287,7 @@ async def _run_download(
             filename = await loop.run_in_executor(
                 None,
                 lambda: state.downloader.download(
-                    song, jf_access_token, progress, subdir=subdir,
+                    song, jf_access_token, progress, subdir=subdir, album=album_id
                 ),
             )
     except Exception as exc:
@@ -319,7 +320,8 @@ async def download_endpoint(
     url: str = Query(...),
     client_id: str = Query(''),
     client_hints: Optional[dict[str, Any]] = Body(None),
-    jf_access_token: str = Query(...)
+    jf_access_token: str = Query(...),
+    album_id: Optional[str] = Query(None),
 ):
     if state.downloader is None:
         raise HTTPException(status_code=500, detail='Downloader not ready')
@@ -344,7 +346,7 @@ async def download_endpoint(
     song_id = _register_job(song, status='downloading')
 
     try:
-        filename = await _run_download(song, song_id, jf_access_token)
+        filename = await _run_download(song, song_id, jf_access_token, album_id=album_id)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return filename
@@ -683,7 +685,6 @@ async def add_monitor_playlist(request: Request) -> dict[str, Any]:
 
     return playlist.to_dict()
 
-
 @router.patch('/api/monitor/playlists/{playlist_id}')
 async def update_monitor_playlist(
     playlist_id: int, request: Request
@@ -755,6 +756,8 @@ async def manual_check_playlist(playlist_id: int) -> dict[str, Any]:
 
     asyncio.create_task(_run())
     return {'status': 'check_started', 'id': playlist_id}
+
+#region - Authentication
 
 @router.post('/api/auth/login')
 async def authenticate_login(request: Request) -> dict[str, Any]:
@@ -833,4 +836,12 @@ async def get_access_token_status(access_token: str) -> dict[str, Any]:
             headers={},
         )
 
-    
+#endregion
+
+#region - Retrieving Albums
+
+@router.get('/api/album/search')
+def album_search_endpoint(query: str = Query('')) -> dict[str, Any]:
+    return providers.get_album(query)
+
+#endregion

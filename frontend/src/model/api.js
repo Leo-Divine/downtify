@@ -46,6 +46,9 @@ function getVersion() {
 function search(query) {
   return API.get('/api/songs/search', { params: { query } })
 }
+function searchAlbum(query) {
+  return API.get('/api/album/search', { params: { query } })
+}
 
 function open(songURL) {
   return API.get('/api/song/url', { params: { url: songURL } })
@@ -59,9 +62,16 @@ function download(songURL) {
     params: { url, client_id: sessionID, jf_access_token },
   })
 }
-
 function downloadBatch(payload) {
   return API.post('/api/download/batch', payload)
+}
+function downloadFromAlbum(songURL, albumId) {
+  const url = typeof songURL === 'string' ? songURL : songURL.url
+  const hints = typeof songURL === 'string' ? undefined : songURL
+  const jf_access_token = localStorage.getItem('jf_access_token') ? localStorage.getItem('jf_access_token') : ''
+  return API.post('/api/download/url', hints, {
+    params: { url, client_id: sessionID, jf_access_token, album_id: albumId },
+  })
 }
 
 function check_for_update() {
@@ -89,7 +99,6 @@ function coverFileURL(fileName) {
 function listDownloads() {
   return API.get('/list')
 }
-
 function deleteDownload(file) {
   return API.delete('/delete', { params: { file } })
 }
@@ -98,17 +107,17 @@ function writePlaylistM3u(payload) {
   return API.post('/api/playlist/m3u', payload)
 }
 
+
 function getQueue() {
   return API.get('/api/queue')
 }
-
 function removeQueueItem(songId) {
   return API.delete('/api/queue/item', { params: { song_id: songId } })
 }
-
 function clearQueue() {
   return API.delete('/api/queue')
 }
+
 
 function getSettings() {
   return API.get('/api/settings', { params: { client_id: sessionID } })
@@ -119,14 +128,13 @@ function setSettings(settings) {
   })
 }
 
+
 function authenticateLogin(username, password) {
   return API.post('/api/auth/login', { username, password })
 }
-
 function validateLogin(accessToken) {
   return API.post(`/api/auth/validate/${accessToken}`)
 }
-
 function logout(accessToken) {
   return API.post(`/api/auth/logout/${accessToken}`)
 }
@@ -140,9 +148,11 @@ function ws_onerror(fn) {
 
 export default {
   search,
+  searchAlbum,
   open,
   download,
   downloadBatch,
+  downloadFromAlbum,
   downloadFileURL,
   coverFileURL,
   listDownloads,

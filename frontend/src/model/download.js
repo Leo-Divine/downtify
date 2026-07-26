@@ -230,10 +230,53 @@ export function useDownloadManager() {
         return { song, filename: null }
       })
   }
+  function downloadFromAlbum(song, albumId) {
+    console.log('Downloading from album', song)
+    progressTracker.getBySong(song).setDownloading()
+    return API.downloadFromAlbum(song, albumId)
+      .then((res) => {
+        console.log('Received Response:', res)
+        if (res.status === 200) {
+          let filename = res.data
+          console.log('Download Complete:', filename)
+          progressTracker
+            .getBySong(song)
+            .setWebURL(API.downloadFileURL(filename))
+          progressTracker.getBySong(song).setFilename(filename)
+          progressTracker.getBySong(song).setDownloaded()
+          return { song, filename }
+        } else {
+          console.log('Error:', res)
+          progressTracker.getBySong(song).setError()
+          return { song, filename: null }
+        }
+      })
+      .catch((err) => {
+        if(err.status === 401) {
+          localStorage.removeItem('jf_access_token');
+          localStorage.removeItem('user_id');
+          router.push({ name: 'Login' });
+
+          console.log('Authorization Error:', err.message)
+          progressTracker.getBySong(song).setError()
+        } else {
+          console.log('Other Error:', err.message)
+          progressTracker.getBySong(song).setError()
+        }
+        return { song, filename: null }
+      })
+  }
 
   function queue(song, beginDownload = true) {
     progressTracker.appendSong(song)
     if (beginDownload) return download(song)
+    return Promise.resolve({ song, filename: null })
+  }
+  function queue(song, album, beginDownload = true) {
+    progressTracker.appendSong(song)
+    if (beginDownload) {
+      if (album !== null) { return downloadFromAlbum(song, album) } return download(song)
+    }
     return Promise.resolve({ song, filename: null })
   }
 
@@ -285,6 +328,7 @@ export function useDownloadManager() {
   return {
     fromURL,
     download,
+    downloadFromAlbum,
     queue,
     retryWithAudio,
     remove,

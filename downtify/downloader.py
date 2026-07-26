@@ -34,7 +34,7 @@ from mutagen.oggvorbis import OggVorbis
 from . import lyrics as lyrics_mod
 from .itunes import fetch_genre as _fetch_itunes_genre
 from .m3u import sanitize_playlist_name
-from .providers import enrich_from_match, find_match, find_match_for_video
+from .providers import enrich_from_match, find_match, find_match_for_video, get_album, search_songs
 
 _INVALID_FS_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
@@ -203,6 +203,7 @@ class Downloader:
         jf_access_token: str,
         progress_cb: Optional[ProgressCallback] = None,
         subdir: Optional[str] = None,
+        album: Optional[str] = None,
     ) -> str:
         """Download ``song`` and return the resulting file name.
 
@@ -212,30 +213,57 @@ class Downloader:
         is how playlist downloads are grouped into per-playlist folders.
         """
 
-        video_id = song.get('youtube_id')
-        if not video_id and (song.get('source') == 'youtube'):
-            video_id = song.get('song_id')
+        """
+        This album not being None means that the download request wants the song to be downloaded from a specific album.
+        Since some songs are a part of multiple albums, this will make sure the proper metadata is present.
+        Goals:
+        1) Get the proper song file from YT, because the library hates giving audio files over video
+        2) Get all nessesary album/track metadata
+        """
+        if album is not None:
+            # Get proper file
+            song = search_songs(f'{song['name']} {' '.join(song.get('artists'))}'.strip())[0]
+            video_id = song['song_id']
 
-        match: Optional[dict[str, Any]] = None
-        if not video_id:
-            video_id, match = find_match(song)
-        elif not song.get('album_name') or not song.get('cover_url'):
-            # We already have a target video, but the metadata is incomplete.
-            # Look up the YT Music entry for THIS specific videoId so we
-            # don't risk switching to a karaoke / cover that happens to
-            # rank higher.
-            try:
-                match = find_match_for_video(song, video_id)
-            except Exception:
-                logger.opt(exception=True).debug('enrichment match failed')
-                match = None
+            # Get metadata
+            album_data = get_album(album) or {}
+            track_number = 0
+            for album_song in album_data['tracks']:
+                if(album_song['name'] != song['name']): continue
+                track_number = album_song['track_number']
+                break
+            album_download_metadata = {
+                'album_name': album_data['name'],
+                'track_number': track_number,
+                'track_count': album_data['track_count'],
+                'album_artist': album_data['album_artist'],
+                'cover_url': album_data['cover_url'],
+            }
+            song = add_album_metadata(song, album_download_metadata)
+        else:
+            video_id = song.get('youtube_id')
+            if not video_id and (song.get('source') == 'youtube'):
+                video_id = song.get('song_id')
+
+            match: Optional[dict[str, Any]] = None
+            if not video_id:
+                video_id, match = find_match(song)
+            elif not song.get('album_name') or not song.get('cover_url'):
+                # We already have a target video, but the metadata is incomplete.
+                # Look up the YT Music entry for THIS specific videoId so we
+                # don't risk switching to a karaoke / cover that happens to
+                # rank higher.
+                try:
+                    match = find_match_for_video(song, video_id)
+                except Exception:
+                    logger.opt(exception=True).debug('enrichment match failed')
+                    match = None
+            song = enrich_from_match(song, match)
 
         if not video_id:
             raise RuntimeError(
                 f'Could not find a YouTube match for {song.get("name")!r}'
             )
-
-        song = enrich_from_match(song, match)
 
         basename = self._format_basename(song)
         effective_subdir = subdir
@@ -387,6 +415,13 @@ class Downloader:
             progress_cb(100.0, 'Done')
         return f'{rel_prefix}{final_path.name}'
 
+def add_album_metadata(song: dict[str, Any], album_data: dict[str, Any]) -> dict[str, Any]:
+    song['album_name'] = album_data['album_name']
+    song['album_track_total'] = album_data['track_count']
+    song['album_artist'] = album_data['album_artist']
+    song['cover_url'] = album_data['cover_url']
+    song['track_number'] = album_data['track_number'] if album_data['track_number'] != 0 else 0
+    return song
 
 def _download_cover(url: str) -> Optional[bytes]:
     if not url:

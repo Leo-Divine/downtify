@@ -102,6 +102,7 @@ def _result_to_song(result: dict[str, Any]) -> Optional[dict[str, Any]]:
     cover = _upgrade_thumbnail(cover)
     album = result.get('album') or {}
     album_name = album.get('name', '') if isinstance(album, dict) else ''
+    album_id = album.get('id', '') if isinstance(album, dict) else ''
     duration = result.get('duration_seconds') or _parse_duration(
         result.get('duration')
     )
@@ -114,6 +115,7 @@ def _result_to_song(result: dict[str, Any]) -> Optional[dict[str, Any]]:
         'name': result.get('title', ''),
         'artists': artists,
         'album_name': album_name,
+        'album_id': album_id,
         'cover_url': cover,
         'duration': duration,
         'url': f'https://music.youtube.com/watch?v={video_id}',
@@ -743,4 +745,52 @@ def song_from_video_id(video_id: str) -> dict[str, Any]:
         'year': '',
         'release_date': '',
         'source': 'youtube',
+    }
+
+def get_album(browse_id: str) -> list[dict[str, Any]]:
+    try:
+        album = _ytm().get_album(browse_id) or {}
+    except Exception:
+        print('YouTube Music get_album failed for {}', browse_id)
+        empty: tuple[list[dict[str, Any]], Optional[int]] = ([], None)
+        return empty
+    
+    album_title = album['title']
+    album_artist = album['artists'][0]['name']
+    track_count = album['trackCount']
+    year = album['year']
+    track_duration = album['duration']
+
+    tracks: list[dict[str, Any]] = []
+    for song in album['tracks']:
+        tracks.append({
+            'song_id': song['videoId'],
+            'name': song['title'],
+            'artists': [
+                a.get('name', '')
+                for a in (song['artists'] or [])
+                if isinstance(a, dict) and a.get('name')
+            ],
+            'album': song['album'],
+            'duration': song.get('duration_seconds') or _parse_duration(song.get('duration')),
+            'url': f'https://music.youtube.com/watch?v={song['videoId']}',
+            'explicit': bool(song['isExplicit']),
+            'track_number': song['trackNumber'],
+        })
+
+    thumbs = album.get('thumbnails') or []
+    cover = thumbs[-1].get('url', '') if thumbs else ''
+    cover = _upgrade_thumbnail(cover)
+
+    return {
+        'browse_id': browse_id,
+        'name': album_title,
+        'album_artist': album_artist,
+        'cover_url': cover,
+        'duration': track_duration,
+        'url': f'https://music.youtube.com/browse/{browse_id}',
+        'year': year,
+        'source': 'youtube',
+        'tracks': tracks,
+        'track_count': track_count,
     }

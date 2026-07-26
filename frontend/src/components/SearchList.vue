@@ -106,6 +106,15 @@
 
         <!-- Actions -->
         <div class="flex items-center gap-1 shrink-0">
+          <button
+            v-if="song.album_id"
+            class="icon-btn"
+            @click="router.push({ name: 'Album', params: { query: song.album_id } })"
+            :title="'Go To Album'"
+          >
+            <Icon icon="clarity:video-gallery-line" class="h-4 w-4" />
+          </button>
+
           <a
             v-if="song.url"
             class="icon-btn"
@@ -114,7 +123,7 @@
             rel="noopener"
             :title="t('search.openOnSpotify')"
           >
-            <Icon icon="clarity:pop-out-line" class="h-4 w-4" />
+            <Icon icon="clarity:music-note-line" class="h-4 w-4" />
           </a>
 
           <button
@@ -182,6 +191,7 @@ import { Icon } from '@iconify/vue'
 import { useSearchManager } from '../model/search'
 import { useProgressTracker, useDownloadManager } from '../model/download'
 import { useI18n } from '../i18n'
+import router from '/src/router'
 
 const PAGE_SIZE = 5
 
