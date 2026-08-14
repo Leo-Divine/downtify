@@ -229,7 +229,12 @@ class Downloader:
             album_data = get_album(album) or {}
             track_number = 0
             for album_song in album_data['tracks']:
-                if(album_song['name'] != song['name']): continue
+                # Remove the (feat. *) in both song names
+                pattern = r" \(feat\..*?\)"
+                album_song_name = re.sub(pattern, "", album_song['name'])
+                found_song_name = re.sub(pattern, "", song['name'])
+                
+                if(album_song_name != found_song_name): continue
                 track_number = album_song['track_number']
                 break
             album_download_metadata = {
@@ -238,6 +243,7 @@ class Downloader:
                 'track_count': album_data['track_count'],
                 'album_artist': album_data['album_artist'],
                 'cover_url': album_data['cover_url'],
+                'year': album_data['year']
             }
             song = add_album_metadata(song, album_download_metadata)
         else:
@@ -420,6 +426,7 @@ def add_album_metadata(song: dict[str, Any], album_data: dict[str, Any]) -> dict
     song['album_track_total'] = album_data['track_count']
     song['album_artist'] = album_data['album_artist']
     song['cover_url'] = album_data['cover_url']
+    song['year'] = album_data['year']
     song['track_number'] = album_data['track_number'] if album_data['track_number'] != 0 else 0
     return song
 
@@ -471,7 +478,8 @@ def _recording_date_for_tags(song: dict[str, Any]) -> str:
 def embed_metadata(path: Path, song: dict[str, Any]) -> None:
     if not path.exists():
         return
-
+    
+    logger.info(song)
     title = song.get('name', '')
     artists = song.get('artists') or []
     album = song.get('album_name', '') or ''

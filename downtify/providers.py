@@ -442,7 +442,7 @@ def _normalize_ytm_track_slot(
     return n
 
 
-def _cached_album_tracks_and_count_and_artist(
+def _cached_album_tracks_and_count_and_artist_and_year(
     browse_id: str,
 ) -> tuple[list[dict[str, Any]], Optional[int], Optional[str]]:
     with _lock:
@@ -483,7 +483,8 @@ def _cached_album_tracks_and_count_and_artist(
         total_ct = len(tracks)
 
     album_artist = data["artists"][0]["name"]
-    tup = (tracks, total_ct, album_artist)
+    year = data['year']
+    tup = (tracks, total_ct, album_artist, year)
     with _lock:
         _album_track_cache[browse_id] = tup
     return tup
@@ -493,7 +494,7 @@ def youtube_music_track_index_for_match(
     match: Optional[dict[str, Any]],
     song: Optional[dict[str, Any]] = None,
 ) -> tuple[Optional[int], Optional[int], Optional[str]]:
-    """Resolve ``(track_number, album_track_total, album_artist)`` from YouTube Music.
+    """Resolve ``(track_number, album_track_total, album_artist, year)`` from YouTube Music.
 
     Uses ``album.id`` on the search hit when present; otherwise resolves the
     release via an ``albums`` search so ``get_album`` can run anyway.
@@ -522,7 +523,7 @@ def youtube_music_track_index_for_match(
             (song or {}).get('album_name'),
         )
         return None, None, None
-    tracks, total_ct, album_artist = _cached_album_tracks_and_count_and_artist(browse_id)
+    tracks, total_ct, album_artist, year = _cached_album_tracks_and_count_and_artist_and_year(browse_id)
 
     if not album_artist:
         logger.info(
@@ -533,6 +534,15 @@ def youtube_music_track_index_for_match(
         )
         album_artist = None
 
+    if not year:
+            logger.info(
+                'YTM track_index: get_album returned no year browseId={!r} '
+                'declared_year={}',
+                browse_id,
+                year,
+            )
+            year = None
+
     if not tracks:
         logger.info(
             'YTM track_index: get_album returned zero tracks browseId={!r} '
@@ -540,7 +550,7 @@ def youtube_music_track_index_for_match(
             browse_id,
             total_ct,
         )
-        return None, total_ct, album_artist
+        return None, total_ct, album_artist, year
 
     fb_total = total_ct if (total_ct and total_ct > 0) else len(tracks)
     position, row = _pick_album_track_row(tracks, vid, match, song)
@@ -563,20 +573,22 @@ def youtube_music_track_index_for_match(
             sample,
             title_matches,
         )
-        return None, fb_total, album_artist
+        return None, fb_total, album_artist, year
     tn = _normalize_ytm_track_slot(
         declared=row.get('trackNumber'),
         position_in_album_list=position,
     )
     logger.debug(
-        'YTM track_index OK video={} browseId={} tn={} total={}',
+        'YTM track_index OK video={} browseId={} tn={} total={} artist={} year={}',
         vid,
         browse_id,
         tn,
         fb_total,
+        album_artist,
+        year,
     )
 
-    return tn, fb_total, album_artist
+    return tn, fb_total, album_artist, year
 
 
 def enrich_from_match(
@@ -601,41 +613,26 @@ def enrich_from_match(
             enriched['cover_url'] = _upgrade_thumbnail(
                 thumbs[-1].get('url', '')
             )
-    if not enriched.get('year') and match.get('year'):
-        enriched['year'] = str(match['year'])
-    if not enriched.get('release_date'):
-        y = str(enriched.get('year') or '').strip()
-        if len(y) == 4 and y.isdigit():
-            enriched['release_date'] = y
     if not enriched.get('artists'):
         yt_meta = _result_to_song(match)
         if yt_meta and yt_meta.get('artists'):
             enriched['artists'] = yt_meta['artists']
             enriched['artist'] = ', '.join(yt_meta['artists'])
-    yt_n, yt_tot, yt_alb_art = youtube_music_track_index_for_match(match, enriched)
+    yt_n, yt_tot, yt_alb_art, yt_year = youtube_music_track_index_for_match(match, enriched)
     if yt_n is not None:
         enriched.setdefault('track_number', yt_n)
     if yt_tot is not None:
         enriched.setdefault('album_track_total', yt_tot)
     if yt_alb_art is not None:
         enriched.setdefault('album_artist', yt_alb_art)
+    if yt_year is not None:
+        enriched['year'] = yt_year
     spotify_tid = enriched.get('song_id')
     if yt_n is None:
         logger.info(
             'YTM enrich: no track_number resolved for Spotify id={} title={!r}',
             spotify_tid,
             enriched.get('name'),
-        )
-    yr_ok = bool(str(enriched.get('year') or '').strip()) or bool(
-        str(enriched.get('release_date') or '').strip()
-    )
-    match_yr = match.get('year')
-    if not yr_ok:
-        logger.info(
-            'YTM enrich: still no year after match for title={!r} '
-            'match.year={!r}',
-            enriched.get('name'),
-            match_yr,
         )
     return enriched
 
