@@ -12,6 +12,7 @@ from typing import Any, Callable, Optional
 
 import requests
 import yt_dlp
+import imageio_ffmpeg
 from loguru import logger
 from mutagen.flac import FLAC, Picture
 from mutagen.id3 import (
@@ -330,6 +331,7 @@ class Downloader:
             # Light pacing so we don't trigger 429 rate limits when the
             # user fires off multiple downloads back-to-back.
             'sleep_interval_requests': 1,
+            'ffmpeg_location': imageio_ffmpeg.get_ffmpeg_exe(),
             'postprocessors': [
                 {
                     'key': 'FFmpegExtractAudio',
