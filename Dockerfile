@@ -1,3 +1,5 @@
+FROM denoland/deno:alpine AS deno-bin
+
 FROM python:3.13-alpine AS builder
 
 WORKDIR /build
@@ -40,6 +42,13 @@ RUN apk add --no-cache \
     shadow \
     su-exec \
     tini
+
+# Deno (and the glibc runtime it needs on Alpine) lets yt-dlp solve
+# YouTube's JavaScript challenges.
+COPY --from=deno-bin /bin/deno /usr/local/bin/deno
+COPY --from=deno-bin /usr/local/lib/glibc /usr/local/lib/glibc
+COPY --from=deno-bin /lib/ld-linux-* /lib/
+RUN mkdir -p /lib64 && ln -sf /usr/local/lib/glibc/ld-linux-* /lib64/
 
 COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin

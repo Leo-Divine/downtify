@@ -770,15 +770,14 @@ async def authenticate_login(request: Request) -> dict[str, Any]:
     password = payload.get('password', '')
 
     # Send Request to Jellyfin
-    url = "http://home.casper.dpdns.org"
+    url = "https://home.casper.dpdns.org"
     jelly_payload = {
         "Username": username,
-        "Pw": password, 
-        "Password": ""
+        "Pw": password
     }
     jelly_headers = {
         "Content-Type": "application/json",
-        "X-Emby-Authorization": f'MediaBrowser Client="Downtify", Device="Script", DeviceId="{str(uuid.uuid4())}", Version="1.0.0"'
+        "Authorization": 'MediaBrowser Client="Downtify", Device="Python", DeviceId="script-001", Version="1.0.0"'
     }
     response = requests.post(f"{url}/Users/AuthenticateByName", json=jelly_payload, headers=jelly_headers)
 

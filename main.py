@@ -80,10 +80,10 @@ def _setup_logging(level: str) -> None:
         _log.propagate = False
 
 
-DOWNLOAD_DIR = Path(os.getenv('DOWNLOAD_DIR', '/downloads'))
-MUSIC_DIR = Path(os.getenv('MUSIC_DIR', '/music'))
-DATABASE_DIR = Path('/data')
-WEB_GUI_LOCATION = os.getenv('WEB_GUI_LOCATION', '/downtify/frontend/dist')
+DOWNLOAD_DIR = Path(os.getenv('DOWNLOAD_DIR', '/home/austin/downloads'))
+MUSIC_DIR = Path(os.getenv('MUSIC_DIR', '/home/austin/music'))
+DATABASE_DIR = Path('/home/austin/documents')
+WEB_GUI_LOCATION = os.getenv('WEB_GUI_LOCATION', 'frontend/dist')
 DEFAULT_HOST = os.getenv('HOST', '0.0.0.0')
 DEFAULT_PORT = int(os.getenv('DOWNTIFY_PORT', os.getenv('PORT', '8000')))
 

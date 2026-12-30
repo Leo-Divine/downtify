@@ -10,7 +10,7 @@ Entry point: `main.py` (CLI flag `web` boots the FastAPI app on `DOWNTIFY_PORT`,
 
 ## Stack
 
-- **Backend**: Python 3.10–3.13 (Docker image pins 3.13), FastAPI, Uvicorn, `loguru`, `yt-dlp`, `mutagen`, `requests`, `ytmusicapi`.
+- **Backend**: Python 3.12–3.13 (Docker image pins 3.13), FastAPI, Uvicorn, `loguru`, `yt-dlp`, `mutagen`, `requests`, `ytmusicapi`.
 - **Frontend**: Vue 3 + Vue Router, Tailwind + daisyUI, Vite, Vitest.
 - **Packaging**: `uv` (lockfile is `uv.lock`; `requirements.txt` is exported for Docker only — do **not** hand-edit).
 - **Container**: Alpine + `ffmpeg` + `tini` + `su-exec` (UID/GID/UMASK env-controlled).
@@ -63,7 +63,7 @@ Version bump: `make version 2.7.1` — runs `version.sh`, rebuilds the frontend,
 
 - **Spotify embed schema**: playlist tracks expose `subtitle` (joined artist string), **not** an `artists` list, and have **no per-track cover** — fall back to the playlist cover. See `downtify/spotify.py`.
 - **Playlist size cap**: the embed endpoint caps at ~50–100 tracks. Full playlists require the anonymous token + `api.spotify.com` pagination path already implemented in `spotify.py`. Don't replace it with the embed-only path.
-- **yt-dlp anti-bot**: defaults use `player_client=tv,mweb` plus cookies / IPv4 env knobs. If YouTube returns "Sign in to confirm" errors, tune these in `downloader.py` rather than switching extractors.
+- **yt-dlp anti-bot**: defaults use `player_client=tv_samsung,visionos,ios,android,web_embedded,mweb,web,tv` plus cookies / IPv4 env knobs, with Deno or Node solving YouTube's JS challenges. If YouTube returns "Sign in to confirm" errors, tune these in `downloader.py` rather than switching extractors.
 - **Lyrics**: only `lrclib` is wired end-to-end. `genius` / `musixmatch` / `azlyrics` exist as UI stubs — do not claim they work in docs.
 - **Tag embedding**: cover art and lyrics must round-trip across MP3 (ID3 APIC/USLT), FLAC (Picture/Vorbis), M4A (`covr`/`©lyr`), Opus/Vorbis. The cover-extraction code in `main.py:_extract_cover` is the canonical reader — mirror its container handling when adding new formats.
 

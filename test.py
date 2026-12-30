@@ -1,13 +1,7 @@
-from pathlib import Path
+import yt_dlp_ejs
+url = f'https://music.youtube.com/watch?v={'fdEyPrw0Z2I'}'
+print(yt_dlp_ejs)
+with yt_dlp_ejs.YoutubeDL(ydl_opts) as ydl:
+    ydl.download([url])
 
-def find_files_pathlib(target_dir, target_name):
-    path = Path(target_dir)
-    # rglob performs a recursive search across all subdirectories
-    matches = list(path.rglob(target_name))
-    return matches
 
-# Example usage:
-# Adjust the starting path and target name as needed
-search_results = find_files_pathlib("C:/Users/isido/Music", "folder.jpg")
-for match in search_results:
-    print(match)

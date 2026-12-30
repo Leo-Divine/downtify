@@ -34,7 +34,7 @@ For YouTube URLs entered directly, this step is skipped — Downtify downloads t
 
 ### Download
 
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads the audio from YouTube. Downtify configures it to try several player clients in order (`ios`, `android`, `web_embedded`, `mweb`, `web`, `tv`) to work around YouTube's bot-detection challenges. See [Environment Variables](getting-started/environment-variables.md) for advanced anti-bot options.
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads the audio from YouTube. Downtify configures it to ask several player clients (`tv_samsung`, `visionos`, `ios`, `android`, `web_embedded`, `mweb`, `web`, `tv`) to work around YouTube's bot-detection challenges. See [Environment Variables](getting-started/environment-variables.md) for advanced anti-bot options.
 
 ### Conversion
 

@@ -46,17 +46,17 @@ def _sanitize(text: str) -> str:
     return safe or 'unknown'
 
 
-# Order matters — yt-dlp tries clients top-to-bottom and uses the first one
-# that yields usable formats. `ios` and `android` lead because they still
-# provide audio formats in containers without a JS runtime, even though
-# YouTube now requires a GVS PO Token for their HTTPS/HLS formats (those
-# are skipped with a warning, but lower-quality streams remain available).
-# `web_embedded` and `web` need a JS runtime for signature/n-challenge
-# solving; without one, they yield no audio at all — so they're kept as
-# last-resort fallbacks only. `mweb` and `tv` are included as hail-mary
-# clients: `mweb` needs a PO Token too, and `tv` is affected by a DRM
-# experiment (yt-dlp #12563), but including them costs nothing.
+# yt-dlp asks every client below and downloads the best format any of them
+# offers. `tv_samsung` and `visionos` lead: they are yt-dlp's own defaults
+# and still serve plain audio-only formats (251 etc.) while YouTube forces
+# SABR streaming on the others. `visionos` needs no JS runtime but doesn't
+# take cookies; `tv_samsung` takes cookies but needs a JS runtime. The rest
+# are fallbacks: `ios`, `android` and `mweb` want a PO Token, `web` and
+# `web_embedded` need a JS runtime, and `tv` is affected by a DRM experiment
+# (yt-dlp #12563).
 _DEFAULT_YT_PLAYER_CLIENTS = (
+    'tv_samsung',
+    'visionos',
     'ios',
     'android',
     'web_embedded',
@@ -316,13 +316,17 @@ class Downloader:
             'fragment_retries': 10,
             'extractor_retries': 3,
             'socket_timeout': 30,
-            # The default `web` player_client is the one most aggressively
-            # gated by YouTube's "Sign in to confirm you're not a bot"
-            # check on datacenter IPs. `tv` and `mweb` almost always
-            # bypass it. Order matters — yt-dlp tries them in sequence.
+            # See _DEFAULT_YT_PLAYER_CLIENTS for why each client is asked.
             'extractor_args': {
                 'youtube': {'player_client': _yt_player_clients()}
             },
+            # Some clients need YouTube's JS challenges solved. yt-dlp only
+            # fetches the solver script from GitHub when allowed to, and
+            # only enables Deno (shipped in the Docker image) by default;
+            # Node covers running outside Docker. Missing runtimes are
+            # skipped.
+            'remote_components': ['ejs:github'],
+            'js_runtimes': {'deno': {}, 'node': {}},
             # Light pacing so we don't trigger 429 rate limits when the
             # user fires off multiple downloads back-to-back.
             'sleep_interval_requests': 1,
